@@ -1,0 +1,10 @@
+run/
+.env
+maintenance.conf
+envs.conf
+apps.conf
+!examples/**/envs.conf
+!examples/**/apps.conf
+apps.conf.*
+.install-manifest
+__pycache__/

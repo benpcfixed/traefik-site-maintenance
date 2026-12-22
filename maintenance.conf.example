@@ -1,0 +1,77 @@
+# =============================================================================
+# traefik-site-maintenance - settings (install.sh copies this to maintenance.conf)
+# Format: KEY="value". The file is parsed, never executed.
+# After any change: ./maintenance.sh check && ./maintenance.sh reload
+# =============================================================================
+
+# Language of the messages and of the pages: en, fr (lang/).
+TM_LANG="en"
+# Time zone of the times shown to the visitors and typed in the commands.
+TM_TIMEZONE="UTC"
+
+# --- Traefik -----------------------------------------------------------------
+# Directory of the file provider (providers.file.directory), on the HOST.
+TM_TRAEFIK_CONFIG_DIR="/opt/traefik/config"
+# Static configuration file, on the host. Only read by "check". Empty: not checked.
+TM_TRAEFIK_STATIC_FILE=""
+# Entry points of the sites (space separated), TLS (yes/no), certificate resolver.
+TM_ENTRYPOINTS="websecure"
+TM_TLS="yes"
+TM_CERTRESOLVER=""
+# Must be higher than the priority of every other router.
+TM_ROUTER_PRIORITY="100000"
+# {domain} also covers www.{domain}: yes / no.
+TM_WWW_ALIAS="no"
+# API, for "detect --api" only. Password: TM_TRAEFIK_API_AUTH='user:pass' at run time.
+TM_TRAEFIK_API_URL="http://localhost:8080"
+
+# --- Containers --------------------------------------------------------------
+TM_DOCKER_NETWORK="proxy"
+# Fixed address of the relay on this network. Traefik must trust it (README).
+TM_RELAY_IP=""
+# Traefik as seen from this network: scheme and port of the entry point above.
+TM_RELAY_URL="https://traefik:443"
+# Check the certificate presented by Traefik to the relay: yes / no.
+TM_RELAY_TLS_VERIFY="yes"
+# Fixed address of Traefik on this network: the relay then refuses everybody else.
+TM_TRAEFIK_IP=""
+# Official nginx image, alpine variant, pinned by digest.
+TM_NGINX_IMAGE="nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+TM_RELAY_CONTAINER="maintenance-relay"
+TM_PAGE_CONTAINER="maintenance-page"
+TM_NGINX_RESOLVER="127.0.0.11"
+
+# --- Behaviour ---------------------------------------------------------------
+# Addresses that keep access during a maintenance (never during an emergency).
+TM_BYPASS_IPS=""
+# Header holding the visitor's address when Traefik is behind a proxy, e.g.
+# Cf-Connecting-Ip. ONLY if that proxy is the only way in: it could be forged
+# otherwise. Empty: address of the connection.
+TM_CLIENT_IP_HEADER=""
+# Page shown when a site does not answer (502, 504): yes / no. See README.
+TM_AUTO_PAGE="no"
+# Default duration of the warning; grace period of the grace=yes applications.
+TM_WARNING_MINUTES="5"
+TM_GRACE_MINUTES="5"
+# Name every affected application on each site: yes / no. "no" names only the
+# group of the visited site, so that internal applications are not disclosed.
+TM_LIST_ALL="no"
+
+# --- Appearance --------------------------------------------------------------
+TM_ORG_NAME=""
+TM_SUPPORT_EMAIL=""
+# Absolute path of a logo (svg, png, jpg, webp).
+TM_LOGO_FILE=""
+TM_COLOR_PRIMARY="#0f1b2d"
+TM_COLOR_ACCENT="#14b8a6"
+
+# --- Administration ----------------------------------------------------------
+# Group of the generated files. Empty: a single account, or sudo.
+TM_FILE_GROUP=""
+TM_LOG_DIR="/var/log/traefik-site-maintenance"
+
+# --- Varnish (optional) ------------------------------------------------------
+# yes: restarted and checked before a varnish=yes application is reopened.
+TM_VARNISH_ENABLED="no"
+TM_VARNISH_CONTAINER="varnish"
+TM_VARNISH_STABLE_SECONDS="15"

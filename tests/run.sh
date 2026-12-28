@@ -18,6 +18,7 @@ is()  { [[ "$1" == "$2" ]] || { echo "got: $1 - expected: $2"; return 1; }; }
 has() { [[ "$1" == *"$2"* ]] || { echo "'$2' not found in: ${1:0:600}"; return 1; }; }
 m()   { "$T/maintenance.sh" "$@"; }
 says() { local want="$1"; shift; has "$("$@" 2>&1)" "$want"; }       # output contains
+matches() { local want="$1"; shift; "$@" 2>&1 | grep -E "$want" || { echo "no line matches: $want"; return 1; }; }
 fails() { local want="$1" out; shift; out="$("$@" 2>&1)" && { echo "succeeded: $out"; return 1; }; has "$out" "$want"; }
 until_code() { local i; for i in {1..40}; do [[ "$(code "$1")" == "$2" ]] && return 0; sleep .25; done; echo "never $2: ${i} tries"; return 1; }
 
@@ -63,7 +64,10 @@ echo "== configuration"
 ok "not generated yet"            fails "reload" m warning-on admin
 ok "check"                        says "0 error(s)" m check
 ok "reload"                       m reload
+ok "applied by Traefik"           until_code shop.example.test 200     # up to 2 s after the reload
 ok "test: every site answers"     m test
+no_pipe_error() { local out; out="$(trap '' PIPE; m test 2>&1)" && has "$out" shopapi && no grep 'Broken pipe' <<< "$out"; }
+ok "test: without SIGPIPE"        no_pipe_error
 ok "containers without privilege" is "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.Config.User}} {{len .HostConfig.PortBindings}}' maintenance-relay maintenance-page | sort -u)" "true [ALL] 101:101 0"
 bad_conf() { # $1=setting $2=value $3=expected message
     cp "$T/maintenance.conf" /tmp/tm-tools/conf
@@ -199,7 +203,7 @@ echo "== grace period"
 m maintenance-on shop > /tmp/tm-tools/grace 2>&1 & pid=$!
 ok "front closed at once"         until_code shop.example.test 503
 ok "API still open"               is "$(code shopapi.example.test)" 200
-ok "status: pending"              says "Grace period until" m status
+ok "status: pending"              matches 'shopapi: grace period until .*[0-9]{2}:[0-9]{2}' m status
 forward 301; wait $pid; rc=$?
 ok "end of the command"           is $rc 0
 ok "API closed"                   is "$(code shopapi.example.test)" 503
@@ -217,6 +221,8 @@ forward 601; wait $pid; rc=$?
 ok "end of the command"           is $rc 0
 ok "then maintenance"             is "$(code admin.example.test)" 503
 ok "message kept"                 has "$(get admin.example.test)" '>Auto<'
+ok "title with its time"          matches ': warning, then maintenance at .*[0-9]{2}:[0-9]{2}' cat /tmp/tm-tools/auto
+ok "no printf error"              no grep 'invalid format' /tmp/tm-tools/auto /tmp/tm-tools/grace
 m all-off >/dev/null
 ok "auto-bg"                      says "Started in the background" m auto-bg admin 5 --return 30 --message Bg --ip 203.0.113.9
 sleep 4

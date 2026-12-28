@@ -1,4 +1,4 @@
-# traefik-site-maintenance 1.0.0
+# traefik-site-maintenance 1.0.1
 
 *English version: [README.md](README.md)*
 

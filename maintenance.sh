@@ -42,7 +42,8 @@ need_env() {
 }
 
 app_names() { apps_for_env "$ENV_NAME" | cut -d'|' -f1; }
-app_field() { apps_for_env "$ENV_NAME" | grep -m1 "^${1}|" | cut -d'|' -f"$2"; }
+# The list is read to its end: leaving early (grep -m1) prints "Broken pipe" where SIGPIPE is ignored.
+app_field() { apps_for_env "$ENV_NAME" | grep "^${1}|" | sed -n 1p | cut -d'|' -f"$2"; }
 
 warn_file()  { echo "$TM_TRAEFIK_CONFIG_DIR/maintenance-warning-${1}-${ENV_NAME}.yml"; }
 final_file() { echo "$TM_TRAEFIK_CONFIG_DIR/maintenance-final-${1}-${ENV_NAME}.yml"; }
